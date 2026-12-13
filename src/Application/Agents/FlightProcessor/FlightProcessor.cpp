@@ -231,6 +231,8 @@ bool FlightProcessor::configureCalibration()
     // Set checkerboard dimensions (inner corners) - TODO: make this dynamic later.
     // It could event be part of the calibration command parameters if we want to support different checkerboard patterns.
     distortion_calibrator_->setDimensions(6, 9); // default to 6x9 checkerboard
+    data_publisher_ = std::make_unique<MessagePublisher>();
+    data_publisher_->bind(Endpoints::getOutgoingDataEndpoint());
     return true;
 }
 
@@ -253,6 +255,7 @@ void FlightProcessor::viewfinderCallback(cv::Mat &frame, const uint32_t camera_i
     // Stream the captured frame with the camera index so we know which camera it came from
     // streamFrame(frame, camera_index, apply_calibrations_to_viewfinder_[camera_index].load());
     frame_counter_[camera_index]++;
+    streamFrame(frame, camera_index, apply_calibrations_to_viewfinder_[camera_index].load());
 }
 
 bool FlightProcessor::processCalibrationCommand(const SystemCommandMsg *command)
@@ -369,6 +372,7 @@ bool FlightProcessor::processConfigurationCommand(const SystemCommandMsg *comman
 void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, const bool apply_calibration)
 {
     // Validate frame before encoding
+    logInfo("Streaming frame for camera " + std::to_string(camera_index));
     if(frame.empty())
     {
         logWarning("Attempted to stream empty frame for camera " + std::to_string(camera_index));
@@ -439,8 +443,10 @@ void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, c
             , {"AnalogGain", std::to_string(current_camera_settings_[camera_index].analog_gain)}
             , {"FOVScale", std::to_string(current_camera_settings_[camera_index].fov_scale)}
         }
-        );
-    // data_publisher_->sendMessage(frame_msg);
+    );
+    std::string topic = std::string("stream") + std::to_string(camera_index+1);
+    logInfo("Publishing frame for camera " + std::to_string(camera_index) + " to topic " + topic);
+    data_publisher_->sendMessage(frame_msg, topic);
 }
 
 void FlightProcessor::configureCamera(std::unique_ptr<GSCameraInterface> &camera, const CameraControlSettings_Type &settings)

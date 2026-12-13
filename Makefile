@@ -93,6 +93,9 @@ message-types:
 cpp-messages:
 	@echo "Generating unified message classes from all schemas..."
 	@mkdir -p $(GENERATED_MSG_DIR)
+	@echo "Cleaning previous generated messages..."
+	rm -rf $(GENERATED_MSG_DIR)/*.h
+	rm -rf $(GENERATED_MSG_DIR)/*.cpp
 	/usr/bin/python3 $(CPP_MESSAGE_GENERATOR) $(SCHEMAS_DIR) $(GENERATED_MSG_DIR)
 	@echo "Unified message generation complete!"
 

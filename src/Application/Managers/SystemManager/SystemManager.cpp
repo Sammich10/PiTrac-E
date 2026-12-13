@@ -135,6 +135,12 @@ void SystemManager::externalMessageHandler(const std::unique_ptr<MessageInterfac
                     sendAcknowledgementToHost(*message, false);
                     break;
                 }
+                case SystemCommandMsg::CommandID::TestConnection:
+                {
+                    logInfo("Handling TestConnection command");
+                    sendAcknowledgementToHost(*message, true);
+                    break;
+                }
                 default:
                     logWarning("Received unknown command ID in SystemCommandMsg: " + std::to_string(static_cast<int>(cmd_msg->getCommandid())));
                     sendAcknowledgementToHost(*message, false);

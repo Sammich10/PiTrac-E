@@ -22,6 +22,7 @@
 #include <mutex>
 #include "Infrastructure/Messaging/Messages/SystemCommandMsg.h"
 #include "Infrastructure/Messaging/Messages/CameraConfigurationMsg.h"
+#include "Infrastructure/Messaging/Messagers/MessagePublisher.h"
 
 namespace PiTrac
 {
@@ -233,7 +234,7 @@ class FlightProcessor : public AgentBase
     // Ball detector object to handle ball detection in viewfinder mode
     std::unique_ptr<BallDetector> ball_detector_;
     // Messaging interfaces for publishing image frames
-    std::unique_ptr<MessagerBase> data_publisher_;
+    std::unique_ptr<MessagePublisher> data_publisher_;
     // Buffers for storing captured frames from the cameras for potential use in calibration and streaming
     std::array<std::shared_ptr<FrameBuffer>, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> frame_buffer_;
 
