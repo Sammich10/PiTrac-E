@@ -13,7 +13,7 @@ FlightProcessor::FlightProcessor(const std::string &process_name)
     : AgentBase(process_name)
     , current_calibration_model_(CalibrationModel::FISHEYE)
 {
-    logInfo("FlightProcessor created: " + name_);
+    LMLOG_INFO(logger_, "FlightProcessor created: %s", name_.c_str());
     for(uint32_t cam = 0; cam < static_cast<uint32_t>(LMCameras::NUM_CAMERAS); ++cam)
     {
         camera_[cam] = nullptr; // Initialize camera pointer to null
@@ -29,23 +29,23 @@ FlightProcessor::FlightProcessor(const std::string &process_name)
 FlightProcessor::~FlightProcessor()
 {
     cleanUp();
-    logInfo("FlightProcessor destroyed: " + name_);
+    LMLOG_INFO(logger_, "FlightProcessor destroyed: %s", name_.c_str());
 }
 
 bool FlightProcessor::setupProcess()
 {
-    logInfo("Setting up " + name_);
+    LMLOG_INFO(logger_, "Setting up %s", name_.c_str());
     // Instantiate the libcamera camera manager and start it
     camera_manager_ = std::make_shared<libcamera::CameraManager>();
     const int ret = camera_manager_->start();
     if (ret)
     {
-        logError("Failed to start camera manager for: " + name_ + ". Error code: " + std::to_string(ret));
+        LMLOG_ERROR(logger_, "Failed to start camera manager for: %s. Error code: %d", name_.c_str(), ret);
         return false;
     }
     else if(camera_manager_->cameras().empty() || camera_manager_->cameras().size() < static_cast<uint32_t>(LMCameras::NUM_CAMERAS))
     {
-        logError("Not enough cameras available for: " + name_);
+        LMLOG_ERROR(logger_, "Not enough cameras available for: %s", name_.c_str());
         return false;
     }
     // Setup the camera objects
@@ -55,19 +55,19 @@ bool FlightProcessor::setupProcess()
         camera_[cam] = std::make_unique<GSCameraBase>(cam, camera_manager_);
         if(camera_[cam] == nullptr)
         {
-            logError("Failed to create camera interface for: " + name_);
+            LMLOG_ERROR(logger_, "Failed to create camera interface for: %s", name_.c_str());
             return false;
         }
         // Initialize the camera
         if(!camera_[cam]->initialize())
         {
-            logError("Failed to initialize camera interface for: " + name_);
+            LMLOG_ERROR(logger_, "Failed to initialize camera interface for: %s", name_.c_str());
             return false;
         }
         // Load and validate camera UUID and basic info
         if(!camera_[cam]->getUUIDInfo().isValid())
         {
-            logError("Invalid camera UUID info for: " + name_);
+            LMLOG_ERROR(logger_, "Invalid camera UUID info for: %s", name_.c_str());
             return false;
         }
         // Configure the camera stream with resolution, frame rate, and trigger mode
@@ -81,7 +81,7 @@ bool FlightProcessor::setupProcess()
     frame_codec_ = std::make_unique<JpegCodec>();
     if(frame_codec_ == nullptr)
     {
-        logError("Failed to create frame codec for: " + name_);
+        LMLOG_ERROR(logger_, "Failed to create frame codec for: %s", name_.c_str());
         return false;
     }
     // TODO: Load codec params from config later
@@ -97,26 +97,26 @@ bool FlightProcessor::handleChangeMode(const SystemCommandMsg *command_msg)
     switch(action)
     {
         case SystemCommandMsg::SetModeAction::EnterStandbyMode:
-            logInfo("Entering standby mode...");
+            LMLOG_INFO(logger_, "Entering standby mode...");
             mode_changed = configureStandby();
             break;
         case SystemCommandMsg::SetModeAction::EnterCalibrationMode:
-            logInfo("Entering calibration mode...");
+            LMLOG_INFO(logger_, "Entering calibration mode...");
             mode_changed = configureCalibration();
             break;
         case SystemCommandMsg::SetModeAction::EnterLaunchMonitorMode:
-            logInfo("Entering launch monitor mode...");
+            LMLOG_INFO(logger_, "Entering launch monitor mode...");
             mode_changed = configureLaunchMonitor();
             break;
         case SystemCommandMsg::SetModeAction::EnterDiagnosticMode:
-            logInfo("Entering diagnostic mode...");
+            LMLOG_INFO(logger_, "Entering diagnostic mode...");
             mode_changed = configureDiagnostic();
             break;
         default:
-            logInfo("Unimplemented mode for FlightProcessor: " + std::to_string(static_cast<int>(action)));
+            LMLOG_INFO(logger_, "Unimplemented mode for FlightProcessor: %d", static_cast<int>(action));
             return false;
     }
-    logInfo("Mode change complete: " + std::string(mode_changed ? "SUCCESS" : "FAILURE"));
+    LMLOG_INFO(logger_, "Mode change complete: %s", mode_changed ? "SUCCESS" : "FAILURE");
     if(mode_changed)
     {
         lm_mode_ = setModeActionToSystemMode(action);
@@ -139,38 +139,38 @@ bool FlightProcessor::handleSystemCommand(const SystemCommandMsg *command_msg)
         {
             if(lm_mode_ != SystemMode_Type::CALIBRATION)
             {
-                logWarning("Received calibration command while not in CALIBRATION mode");
+                LMLOG_WARNING(logger_, "Received calibration command while not in CALIBRATION mode");
                 return false;
             }
-            logInfo("Processing calibration");
+            LMLOG_INFO(logger_, "Processing calibration");
             return processCalibrationCommand(command_msg);
         }
         case SystemCommandMsg::CommandID::Configure:
         {
             if(lm_mode_ != SystemMode_Type::CALIBRATION)
             {
-                logWarning("Received configure command while not in CALIBRATION mode");
+                LMLOG_WARNING(logger_, "Received configure command while not in CALIBRATION mode");
                 return false;
             }
-            logInfo("Processing configure command");
+            LMLOG_INFO(logger_, "Processing configure command");
             return processConfigurationCommand(command_msg);
         }
         default:
-            logWarning("Unknown or unimplemented SystemCommandMsg command ID: " + std::to_string(static_cast<int>(cmd)) + " for: " + name_);
+            LMLOG_WARNING(logger_, "Unknown or unimplemented SystemCommandMsg command ID: %d for: %s", static_cast<int>(cmd), name_.c_str());
             return false;
     }
 }
 
 bool FlightProcessor::configureStandby()
 {
-    logInfo("Configuring standby mode for: " + name_);
+    LMLOG_INFO(logger_, "Configuring standby mode for: %s", name_.c_str());
     // Close and cleanup all cameras
     for(uint32_t cam = 0; cam < static_cast<uint32_t>(LMCameras::NUM_CAMERAS); ++cam)
     {
         // Ensure camera is closed and idle
         if(camera_[cam] && camera_[cam]->isCameraOpen())
         {
-            logInfo("Closing camera " + std::to_string(cam) + " for standby mode");
+            LMLOG_INFO(logger_, "Closing camera %d for standby mode", cam);
             camera_[cam]->closeCamera();
         }
         loadCameraSettings(camera_[cam]);
@@ -189,34 +189,34 @@ bool FlightProcessor::configureCalibration()
         // Open the camera if not already open
         if(camera_[cam] == nullptr)
         {
-            logError("Camera interface is null for camera " + std::to_string(cam));
+            LMLOG_ERROR(logger_, "Camera interface is null for camera %d", cam);
             return false;
         }
         if(camera_[cam]->isCameraOpen())
         {
-            logInfo("Camera " + std::to_string(cam) + " already open, closing for re-initialization");
+            LMLOG_INFO(logger_, "Camera %d already open, closing for re-initialization", cam);
             camera_[cam]->closeCamera();
         }
         if (!camera_[cam]->openCamera())
         {
-            logError("Failed to open camera " + std::to_string(cam));
+            LMLOG_ERROR(logger_, "Failed to open camera %d", cam);
             return false;
         }
         if(!camera_[cam]->configureStream(libcamera::StreamRole::VideoRecording))
         {
-            logError("Failed to configure camera stream for camera " + std::to_string(cam));
+            LMLOG_ERROR(logger_, "Failed to configure camera stream for camera %d", cam);
             return false;
         }
         if(!camera_[cam]->start())
         {
-            logError("Failed to start camera " + std::to_string(cam));
+            LMLOG_ERROR(logger_, "Failed to start camera %d", cam);
             return false;
         }
         // Start continuous capture for each camera with a callback that includes the camera index
         // Using std::bind to pass the camera index to the callback so we can identify which camera captured each frame
         if(!camera_[cam]->startContinuousCapture(std::bind(&FlightProcessor::viewfinderCallback, this, std::placeholders::_1, cam)))
         {
-            logError("Failed to start continuous capture for camera " + std::to_string(cam));
+            LMLOG_ERROR(logger_, "Failed to start continuous capture for camera %d", cam);
             return false;
         }
         // Instantiate distortion calibrator TODO: make this dynamic later, maybe instantiate on demand
@@ -225,7 +225,7 @@ bool FlightProcessor::configureCalibration()
     distortion_calibrator_ = std::make_unique<CalibrateDistortion>(current_calibration_model_);
     if(distortion_calibrator_ == nullptr)
     {
-        logError("Failed to create distortion calibrator for: " + name_);
+        LMLOG_ERROR(logger_, "Failed to create distortion calibrator for: %s", name_.c_str());
         return false;
     }
     // Set checkerboard dimensions (inner corners) - TODO: make this dynamic later.
@@ -260,7 +260,7 @@ void FlightProcessor::viewfinderCallback(cv::Mat &frame, const uint32_t camera_i
 
 bool FlightProcessor::processCalibrationCommand(const SystemCommandMsg *command)
 {
-    logInfo(name_ + ": Processing calibration command ID");
+    LMLOG_INFO(logger_, "%s: Processing calibration command ID", name_.c_str());
 
     // Parse calibration parameters from command
     const std::map<std::string, std::string> &commandParams = command->getCommandparams();
@@ -269,7 +269,7 @@ bool FlightProcessor::processCalibrationCommand(const SystemCommandMsg *command)
     int32_t camera_index = commandParams.find("camera_index") != commandParams.end() ? std::stoul(commandParams.at("camera_index")) : -1;
     if(camera_index < 0 || camera_index >= static_cast<int32_t>(LMCameras::NUM_CAMERAS))
     {
-        logWarning(name_ + ": Invalid or missing camera index in calibration command, defaulting to camera 0");
+        LMLOG_WARNING(logger_, "%s: Invalid or missing camera index in calibration command, defaulting to camera 0", name_.c_str());
         return false;
     }
 
@@ -289,7 +289,7 @@ bool FlightProcessor::processCalibrationCommand(const SystemCommandMsg *command)
             }
             else
             {
-                logWarning("Missing rows or cols parameter for SetBoardDimensions action");
+                LMLOG_WARNING(logger_, "%s: Missing rows or cols parameter for SetBoardDimensions action", name_.c_str());
                 return false;
             }
         }
@@ -359,11 +359,29 @@ bool FlightProcessor::processConfigurationCommand(const SystemCommandMsg *comman
     // Process configuration commands. These can include things like changing
     // camera settings (exposure, gain, etc) or toggling whether to apply
     // calibrations to the viewfinder stream.
-    const int32_t camera_index = commandParams.find("camera_index") != commandParams.end() ? std::stoul(commandParams.at("camera_index")) : -1; // Default to camera 0 if not specified
+    const int32_t camera_index = commandParams.find("camera_index") != commandParams.end() ? std::stoi(commandParams.at("camera_index")) : -1; // Default to camera 0 if not specified
     if(camera_index < 0 || camera_index >= static_cast<int32_t>(LMCameras::NUM_CAMERAS))
     {
-        logWarning(name_ + ": Invalid or missing camera index in configuration command, defaulting to camera 0");
+        LMLOG_WARNING(logger_, "%s: Invalid or missing camera index in configuration command, defaulting to camera 0", name_.c_str());
         return false;
+    }
+    switch(act)
+    {
+        case SystemCommandMsg::ConfigurationAction::ToggleViewfinder:
+            pause_stream_[camera_index] = !pause_stream_[camera_index];
+            break;
+        case SystemCommandMsg::ConfigurationAction::EnableRealtimePatternDetection:
+            LMLOG_INFO(logger_, "%s: Enabling realtime pattern detection for camera %d", name_.c_str(), camera_index);
+            realtime_pattern_detection_[camera_index] = true;
+            break;
+        case SystemCommandMsg::ConfigurationAction::DisableRealtimePatternDetection:
+            LMLOG_INFO(logger_, "%s: Disabling realtime pattern detection for camera %d", name_.c_str(), camera_index);
+            realtime_pattern_detection_[camera_index] = false;
+            break;
+        default:
+            LMLOG_WARNING(logger_, "%s: Unknown configuration action: %d", name_.c_str(), static_cast<int>(act));
+            config_change_success = false;
+            break;
     }
     // Process specific configuration parameters for the camera
     return config_change_success;
@@ -372,10 +390,9 @@ bool FlightProcessor::processConfigurationCommand(const SystemCommandMsg *comman
 void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, const bool apply_calibration)
 {
     // Validate frame before encoding
-    logInfo("Streaming frame for camera " + std::to_string(camera_index));
     if(frame.empty())
     {
-        logWarning("Attempted to stream empty frame for camera " + std::to_string(camera_index));
+        LMLOG_WARNING(logger_, "Attempted to stream empty frame for camera %d", camera_index);
         return;
     }
     // Add frame to buffer for potential use in calibration
@@ -383,18 +400,31 @@ void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, c
     // Check if frame has valid channels for encoding (OpenCV imencode requirement)
     if (frame.channels() != 1 && frame.channels() != 3 && frame.channels() != 4)
     {
-        logWarning("Attempted to stream frame with invalid channels (" + std::to_string(frame.channels()) + ") for camera " + std::to_string(camera_index));
+        LMLOG_WARNING(logger_, "Attempted to stream frame with invalid channels (%d) for camera %d", frame.channels(), camera_index);
         return;
     }
     // Check if codec is available
     if (!frame_codec_)
     {
-        logWarning("Frame codec not available for camera " + std::to_string(camera_index));
+        LMLOG_WARNING(logger_, "Frame codec not available for camera %d", camera_index);
         return;
+    }
+    if(realtime_pattern_detection_[camera_index])
+    {
+        // Perform realtime pattern detection here if needed
+        cv::Mat detected_pattern;
+        std::vector<cv::Point2f> detected_corners;
+        ImageQuality image_quality;
+        cv::Mat downscaled;
+        const float scale = 0.5F;
+        cv::resize(frame, downscaled, cv::Size(), scale, scale, cv::INTER_LINEAR);
+        distortion_calibrator_->detectPattern(downscaled, detected_pattern, detected_corners, image_quality, cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE | cv::CALIB_CB_FAST_CHECK);
+        LMLOG_INFO(logger_, "Pattern detected for camera %d", camera_index);
+        frame = detected_pattern.clone();
     }
     // Apply distortion correction if valid calibration data is available
     // Use the camera_index parameter passed from the callback to determine which camera's calibration to use
-    if(camera_[camera_index]->calibrationLoaded() && apply_calibration)
+    else if(camera_[camera_index]->calibrationLoaded() && apply_calibration)
     {   // Only apply calibration if the flag is set, which allows us to stream
         // uncalibrated frames for testing or if the user prefers that way
         switch(cal_entry_[camera_index].calibration_type)
@@ -403,13 +433,13 @@ void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, c
             case CalibrationModel::STANDARD:
                 if (!CalUtils::undistortFrame(frame, camera_matrix_[camera_index].toMat(), dist_coeffs_[camera_index].toMat()))
                 {
-                    logWarning("Standard undistortion failed for camera " + std::to_string(camera_index));
+                    LMLOG_WARNING(logger_, "Standard undistortion failed for camera %d", camera_index);
                 }
                 break;
             case CalibrationModel::FISHEYE:
                 if (!CalUtils::undistortFrameFisheye(frame, camera_matrix_[camera_index].toMat(), dist_coeffs_[camera_index].toMat(), camera_matrix_[camera_index].toMatScaled()))
                 {
-                    logWarning("Fisheye undistortion failed for camera " + std::to_string(camera_index));
+                    LMLOG_WARNING(logger_, "Fisheye undistortion failed for camera %d", camera_index);
                 }
                 break;
             default:
@@ -426,7 +456,7 @@ void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, c
     // Check if encoding was successful
     if (encoded_data.empty())
     {
-        logWarning("Failed to encode frame for camera " + std::to_string(camera_index) + " using codec: " + frame_codec_->getCodecName());
+        LMLOG_WARNING(logger_, "Failed to encode frame for camera %d using codec: %s", camera_index, frame_codec_->getCodecName().c_str());
         return;
     }
     // Create a frame message and push it
@@ -445,7 +475,6 @@ void FlightProcessor::streamFrame(cv::Mat &frame, const uint32_t camera_index, c
         }
     );
     std::string topic = std::string("stream") + std::to_string(camera_index+1);
-    logInfo("Publishing frame for camera " + std::to_string(camera_index) + " to topic " + topic);
     data_publisher_->sendMessage(frame_msg, topic);
 }
 
@@ -497,7 +526,7 @@ void FlightProcessor::loadCameraSettings(std::unique_ptr<GSCameraInterface> &cam
     }
     else
     {
-        logInfo("No existing distortion calibration found for viewfinder stream for camera");
+        LMLOG_INFO(logger_, "No existing distortion calibration found for viewfinder stream for camera");
     }
     // Load the current camera settings from the database if they exist, so we can apply them to the camera when we start it.
     // This allows settings to persist across mode changes and restarts.
@@ -509,19 +538,18 @@ void FlightProcessor::loadCameraSettings(std::unique_ptr<GSCameraInterface> &cam
     ctrl_settings.fov_scale = 1.0f; // Default to no FOV scaling
     if(!calibration_data_->getCameraSettings(uuid, ctrl_settings))
     {
-        logWarning("No existing camera settings found in database for UUID: " + uuid + " for: " + name_);
+        LMLOG_WARNING(logger_, "No existing camera settings found in database for UUID: %s for: %s", uuid.c_str(), name_.c_str());
         // Save the defaults to the database so they can be loaded and applied next time
         if(!calibration_data_->setCameraSettings(uuid, ctrl_settings))
         {
-            logError("Failed to store default camera settings in database for UUID: " + uuid + " for: " + name_);
+            LMLOG_ERROR(logger_, "Failed to store default camera settings in database for UUID: %s for: %s", uuid.c_str(), name_.c_str());
         }
         else
         {
-            logInfo("Default camera settings stored in database for UUID: " + uuid + " for: " + name_);
+            LMLOG_INFO(logger_, "Default camera settings stored in database for UUID: %s for: %s", uuid.c_str(), name_.c_str());
         }
     }
-    logInfo("Current camera settings for " + name_ + " - Exposure time: " + std::to_string(ctrl_settings.exposure_time_us) + " us, Analog gain: " +
-            std::to_string(ctrl_settings.analog_gain) + ", FOV scale: " + std::to_string(ctrl_settings.fov_scale));
+    LMLOG_INFO(logger_, "Current camera settings for %s - Exposure time: %d us, Analog gain: %f, FOV scale: %f", name_.c_str(), ctrl_settings.exposure_time_us, ctrl_settings.analog_gain, ctrl_settings.fov_scale);
     configureCamera(camera, ctrl_settings);
 }
 
@@ -537,7 +565,7 @@ const bool FlightProcessor::loadCameraInfo(std::unique_ptr<GSCameraInterface> &c
     CameraInfo_Type camera_info_entry;
     if(!calibration_data_->getCameraInfo(camera_uuid_info_entry.uuid, camera_info_entry))
     {
-        logWarning("No existing camera info found in database for UUID: " + camera_uuid_info_entry.uuid + " for camera " + std::to_string(camera->getCameraIndex()) + ". Creating new entry.");
+        LMLOG_WARNING(logger_, "No existing camera info found in database for UUID: %s for camera %d. Creating new entry.", camera_uuid_info_entry.uuid.c_str(), camera->getCameraIndex());
         // Populate camera_info_entry with basic info
         camera_info_entry.camera_id = camera->getCameraIndex();
         camera_info_entry.camera_name = name_ + "_Cam" + std::to_string(camera->getCameraIndex());
@@ -545,7 +573,7 @@ const bool FlightProcessor::loadCameraInfo(std::unique_ptr<GSCameraInterface> &c
         camera_info_entry.uuid = camera_uuid_info_entry.uuid;
         if(!calibration_data_->putCameraInfo(camera_info_entry))
         {
-            logError("Failed to insert new camera info into database for UUID: " + camera_uuid_info_entry.uuid + " for camera " + std::to_string(camera->getCameraIndex()));
+            LMLOG_ERROR(logger_, "Failed to insert new camera info into database for UUID: %s for camera %d", camera_uuid_info_entry.uuid.c_str(), camera->getCameraIndex());
             return false;
         }
     }
@@ -557,19 +585,19 @@ void FlightProcessor::enableBallDetection(const bool enable)
 {
     if(enable)
     {
-        logInfo("Enabling ball detection for: " + name_);
+        LMLOG_INFO(logger_, "Enabling ball detection for: %s", name_.c_str());
         enable_ball_detection_.store(true);
     }
     else
     {
-        logInfo("Disabling ball detection for: " + name_);
+        LMLOG_INFO(logger_, "Disabling ball detection for: %s", name_.c_str());
         enable_ball_detection_.store(false);
     }
 }
 
 void FlightProcessor::cleanUp()
 {
-    logInfo("Cleaning up: " + name_);
+    LMLOG_INFO(logger_, "Cleaning up: %s", name_.c_str());
     // Stop current operations
     // Close all cameras if open to release resources and prepare for new mode
     for(uint32_t cam = 0; cam < static_cast<uint32_t>(LMCameras::NUM_CAMERAS); ++cam)
@@ -584,15 +612,15 @@ void FlightProcessor::cleanUp()
                     // Stop any ongoing capture first
                     if (camera_[cam]->isCameraCapturing())
                     {
-                        logInfo("Stopping continuous capture for camera " + std::to_string(cam) + ": " + name_);
+                        LMLOG_INFO(logger_, "Stopping continuous capture for camera %d: %s", cam, name_.c_str());
                         camera_[cam]->stopContinuousCapture();
                     }
-                    logInfo("Closing camera " + std::to_string(cam) + ": " + name_);
+                    LMLOG_INFO(logger_, "Closing camera %d: %s", cam, name_.c_str());
                     camera_[cam]->stop();
                     camera_[cam]->closeCamera();
                 }
             } catch (const std::exception &e) {
-                logError("Exception during camera " + std::to_string(cam) + " cleanup: " + std::string(e.what()));
+                LMLOG_ERROR(logger_, "Exception during camera %d cleanup: %s", cam, e.what());
             }
         }
         // Stream a black frame to indicate mode change or shutdown, but only if
@@ -605,12 +633,12 @@ void FlightProcessor::cleanUp()
                 cv::Mat black_frame = cv::Mat::zeros(camera_[cam]->getResolutionY(), camera_[cam]->getResolutionX(), CV_8UC3);
                 // streamFrame(black_frame, cam, false); // Don't apply calibration to the black frame, camera cam
             } catch (const std::exception &e) {
-                logWarning("Exception streaming black frame: " + std::string(e.what()));
+                LMLOG_WARNING(logger_, "Exception streaming black frame: %s", e.what());
             }
         }
     }
 
-    logInfo("Cleanup completed: " + name_);
+    LMLOG_INFO(logger_, "Cleanup completed: %s", name_.c_str());
 }
 
 void FlightProcessor::cleanupProcess()

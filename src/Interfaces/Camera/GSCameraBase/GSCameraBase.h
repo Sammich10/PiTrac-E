@@ -363,6 +363,8 @@ class GSCameraBase : public GSCameraInterface
     CameraIDInfo getCameraInfo() const;
 
     std::shared_ptr<GSLogger> logger_;
+
+    std::atomic<bool> processingFrame_{false};
 }; // class GSCameraBase
 } // namespace PiTrac
 

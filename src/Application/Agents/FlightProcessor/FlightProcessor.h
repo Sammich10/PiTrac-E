@@ -227,7 +227,7 @@ class FlightProcessor : public AgentBase
 
     // Distortion calibration object to handle processing of calibration images and calculation of calibration parameters
     std::unique_ptr<CalibrateDistortion> distortion_calibrator_;
-    //
+    // Calibration utility objects for each camera to assist with distortion correction and other calibration tasks
     std::array<CalUtils, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> cal_utils_;
     // Calibration database interface to store and retrieve calibration data and camera settings
     std::shared_ptr<CalibrationData> calibration_data_;
@@ -244,6 +244,7 @@ class FlightProcessor : public AgentBase
     std::array<std::unique_ptr<GSCameraInterface>, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> camera_;
     std::array<std::atomic<bool>, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> pause_stream_;
     std::array<std::atomic<bool>, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> apply_calibrations_to_viewfinder_;
+    std::array<std::atomic<bool>, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> realtime_pattern_detection_;
     std::atomic<bool> enable_ball_detection_;
     std::array<uint64_t, static_cast<size_t>(PiTrac::LMCameras::NUM_CAMERAS)> frame_counter_;
     CodecParams frame_codec_params_;

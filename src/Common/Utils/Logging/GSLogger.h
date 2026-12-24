@@ -1,5 +1,5 @@
-#ifndef GSLOGGER_H
-#define GSLOGGER_H
+#ifndef LOGGER_H
+#define LOGGER_H
 
 // Boost.Log includes
 #include <boost/log/core.hpp>
@@ -22,6 +22,17 @@
 #include <memory>
 #include <string>
 #include <cstdarg>
+
+#define LOG_LVL_TRACE 0
+#define LOG_LVL_DEBUG 1
+#define LOG_LVL_INFO 2
+#define LOG_LVL_WARNING 3
+#define LOG_LVL_ERROR 4
+#define LOG_LVL_FATAL 5
+
+#ifndef LOG_LVL
+#define LOG_LVL 2 // 0: trace, 1: debug, 2: info, 3: warning, 4: error, 5: fatal
+#endif
 
 namespace PiTrac
 {
@@ -61,43 +72,79 @@ class GSLogger
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void trace_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     void debug
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void debug_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     void info
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void info_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     void warning
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void warning_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     void error
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void error_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     void fatal
     (
         const char *format,
         ...
-    ) __attribute__((format(printf, 2, 3))
-                    );
+    ) __attribute__((format(printf, 2, 3)));
+
+    void fatal_
+    (
+        const char* preamble,
+        const char* format,
+        ...
+    ) __attribute__((format(printf, 3, 4)));
 
     // String-based logging methods (for compatibility)
     void trace
@@ -165,6 +212,87 @@ class GSLogger
     static std::shared_ptr<GSLogger> instance_;
     static std::mutex instance_mutex_;
 };
+
+
+#if LOG_LVL <= LOG_LVL_TRACE
+#define LMLOG_TRACE(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->trace_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else 
+#define LMLOG_TRACE(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+#if LOG_LVL <= LOG_LVL_DEBUG
+#define LMLOG_DEBUG(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->debug_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else 
+#define LMLOG_DEBUG(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+#if LOG_LVL <= LOG_LVL_INFO
+#define LMLOG_INFO(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->info_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else
+#define LMLOG_INFO(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+#if LOG_LVL <= LOG_LVL_WARNING
+#define LMLOG_WARNING(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->warning_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else
+#define LMLOG_WARNING(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+#if LOG_LVL <= LOG_LVL_ERROR
+#define LMLOG_ERROR(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->error_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else
+#define LMLOG_ERROR(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+#if LOG_LVL <= LOG_LVL_FATAL
+#define LMLOG_FATAL(logger, format, ...) \
+    do { \
+        if (logger) { \
+            logger->fatal_(__func__, format, ##__VA_ARGS__); \
+        } \
+    } while (0)
+#else
+#define LMLOG_FATAL(logger, format, ...) \
+    do { \
+    } while (0)
+#endif
+
+
 }
 
-#endif // GSLOGGER_H
+#endif // LOGGER_H

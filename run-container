@@ -3,7 +3,8 @@
 # Default behavior
 BUILD_MODE="auto"  # auto, build, fetch
 CONTAINER_IMAGE="pitrac-ubuntu-builder:22.04"
-REGISTRY_IMAGE="ghcr.io/sammich10/pitrac-e/pitrac-builder:v1.0.1"
+REGISTRY_IMAGE="ghcr.io/sammich10/pitrac-e/pitrac-builder"
+REGISTRY_VERSION="latest"
 
 # Parse command line arguments
 PODMAN_ARGS=()
@@ -17,11 +18,16 @@ while [[ $# -gt 0 ]]; do
             BUILD_MODE="fetch"
             shift
             ;;
+        -v|--version)
+            REGISTRY_VERSION="$2"
+            shift 2
+            ;;
         -h|--help)
             echo "Usage: $0 [options]"
             echo "Options:"
             echo "  -b, --build      Force build container from Containerfile"
             echo "  -f, --fetch      Force fetch container from registry"
+            echo "  -v, --version     Specify registry version (default: latest)"
             echo "  -h, --help       Show this help message"
             echo ""
             echo "Default behavior: Auto-detect (build if Containerfile exists, otherwise fetch)"
@@ -56,14 +62,14 @@ build_container() {
 
 fetch_container() {
     echo "Fetching container from registry..."
-    podman pull "${REGISTRY_IMAGE}" || {
-        echo "Failed to pull container from registry: ${REGISTRY_IMAGE}"
+    podman pull "${REGISTRY_IMAGE}:${REGISTRY_VERSION}" || {
+        echo "Failed to pull container from registry: ${REGISTRY_IMAGE}:${REGISTRY_VERSION}"
         echo "Try using -b/--build to build from Containerfile instead"
         exit 1
     }
     
     # Tag the pulled image with local name
-    podman tag "${REGISTRY_IMAGE}" "${CONTAINER_IMAGE}" || {
+    podman tag "${REGISTRY_IMAGE}:${REGISTRY_VERSION}" "${CONTAINER_IMAGE}" || {
         echo "Failed to tag pulled image"
         exit 1
     }

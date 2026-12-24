@@ -628,7 +628,13 @@ void GSCameraBase::requestComplete(libcamera::Request *request)
                 }
                 if(requestCallback_)
                 {   // Invoke user-defined callback if set
-                    requestCallback_(frame);
+                    if(!processingFrame_.exchange(true))
+                    {
+                        requestCallback_(frame);
+                        processingFrame_.store(false);
+                    }
+                    // If processingFrame_ was already true, it means another frame is still being processed, 
+                    // so we simply drop it so that the hardware doesn't get blocked and timeout.
                 }
                 else
                 {   // Default processing: convert buffer to cv::Mat and add to

@@ -84,4 +84,38 @@ cv::Mat CameraUtils::convertBufferToMat(libcamera::FrameBuffer *buffer, const li
     munmap(data, plane.length);
     return result;
 }
+
+const bool CameraUtils::mapFrameBuffer(libcamera::FrameBuffer *buffer, const libcamera::StreamConfiguration &streamConfig)
+{
+    buffer_ = buffer;
+    streamConfig_ = streamConfig;
+    width_ = streamConfig.size.width;
+    height_ = streamConfig.size.height;
+    stride_ = streamConfig.stride;
+
+    const libcamera::FrameBuffer::Plane &plane = buffer->planes()[0];
+    data_ = mmap(nullptr, plane.length, PROT_READ, MAP_SHARED, plane.fd.get(), 0);
+
+    if (data_ == MAP_FAILED)
+    {
+        // logger_->error("Failed to map buffer");
+        return false;
+    }
+
+    // Do not unmap here, keep the buffer mapped for later use
+    return true;
+}
+
+const bool CameraUtils::unmapFrameBuffer()
+{
+    if (data_ != MAP_FAILED && data_ != nullptr)
+    {
+        const libcamera::FrameBuffer::Plane &plane = buffer_->planes()[0];
+        munmap(data_, plane.length);
+        data_ = nullptr;
+        return true;
+    }
+    return false;
+}
+
 } // namespace PiTrac

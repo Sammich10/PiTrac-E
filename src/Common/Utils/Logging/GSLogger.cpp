@@ -162,6 +162,19 @@ void GSLogger::trace(const char *format, ...)
     }
 }
 
+void GSLogger::trace_(const char* preamble, const char* format, ...)
+{
+    if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::trace)
+    {
+        va_list args;
+        va_start(args, format);
+        std::string message = formatMessage(format, args);
+        va_end(args);
+        std::string pramble = "[" + std::string(preamble) + "] ";
+        logMessage(boost::log::trivial::trace, pramble + message);
+    }
+}
+
 void GSLogger::debug(const char *format, ...)
 {
     if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::debug)
@@ -171,6 +184,19 @@ void GSLogger::debug(const char *format, ...)
         std::string message = formatMessage(format, args);
         va_end(args);
         logMessage(boost::log::trivial::debug, message);
+    }
+}
+
+void GSLogger::debug_(const char* preamble, const char* format, ...)
+{
+    if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::debug)
+    {
+        va_list args;
+        va_start(args, format);
+        std::string message = formatMessage(format, args);
+        va_end(args);
+        std::string pramble = "[" + std::string(preamble) + "] ";
+        logMessage(boost::log::trivial::debug, pramble + message);
     }
 }
 
@@ -186,6 +212,19 @@ void GSLogger::info(const char *format, ...)
     }
 }
 
+void GSLogger::info_(const char* preamble, const char* format, ...)
+{
+    if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::info)
+    {
+        va_list args;
+        va_start(args, format);
+        std::string message = formatMessage(format, args);
+        va_end(args);
+        std::string pramble = "[" + std::string(preamble) + "] ";
+        logMessage(boost::log::trivial::info, pramble + message);
+    }
+}
+
 void GSLogger::warning(const char *format, ...)
 {
     if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::warning)
@@ -195,6 +234,19 @@ void GSLogger::warning(const char *format, ...)
         std::string message = formatMessage(format, args);
         va_end(args);
         logMessage(boost::log::trivial::warning, message);
+    }
+}
+
+void GSLogger::warning_(const char* preamble, const char* format, ...)
+{
+    if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::warning)
+    {
+        va_list args;
+        va_start(args, format);
+        std::string message = formatMessage(format, args);
+        va_end(args);
+        std::string pramble = "[" + std::string(preamble) + "] ";
+        logMessage(boost::log::trivial::warning, pramble + message);
     }
 }
 
@@ -210,6 +262,19 @@ void GSLogger::error(const char *format, ...)
     }
 }
 
+void GSLogger::error_(const char* preamble, const char* format, ...)
+{
+    if (static_cast<boost::log::trivial::severity_level>(logLevel_) <= boost::log::trivial::error)
+    {
+        va_list args;
+        va_start(args, format);
+        std::string message = formatMessage(format, args);
+        va_end(args);
+        std::string pramble = "[" + std::string(preamble) + "] ";
+        logMessage(boost::log::trivial::error, pramble + message);
+    }
+}
+
 void GSLogger::fatal(const char *format, ...)
 {
     va_list args;
@@ -217,6 +282,16 @@ void GSLogger::fatal(const char *format, ...)
     std::string message = formatMessage(format, args);
     va_end(args);
     logMessage(boost::log::trivial::fatal, message);
+}
+
+void GSLogger::fatal_(const char* preamble, const char* format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    std::string message = formatMessage(format, args);
+    va_end(args);
+    std::string pramble = "[" + std::string(preamble) + "] ";
+    logMessage(boost::log::trivial::fatal, pramble + message);
 }
 
 // String-based logging methods

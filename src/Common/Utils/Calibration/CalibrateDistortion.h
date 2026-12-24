@@ -51,6 +51,15 @@ class CalibrateDistortion
         std::vector<cv::Point3f> &objectPoints
     );
 
+    const bool detectPattern
+    (
+        cv::Mat &image,
+        cv::Mat &debugImage,
+        std::vector<cv::Point2f> &corners,
+        ImageQuality &qualityLabel, 
+        const int flags = cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE
+    );
+
     void reset();
 
     /**
@@ -96,6 +105,8 @@ class CalibrateDistortion
     {
         return reprojectionError_;
     }
+
+    const bool convertToGrayscale(cv::Mat &image);
 
   protected:
 

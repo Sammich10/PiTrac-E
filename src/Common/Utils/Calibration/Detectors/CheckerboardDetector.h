@@ -26,6 +26,25 @@ class CheckerboardDetector : public PatternDetector
         std::vector<cv::Point3f> &objectPoints
     )override;
 
+    /**
+     * @brief Detect the calibration pattern in the given image and evaluate its quality.
+     *
+     * @param[in] image Input image to process (grayscale)
+     * @param[out] debugImage Image with drawn corners and quality visualization for debugging
+     * @param[out] corners Detected 2D image points of the checkerboard corners
+     * @param[out] qualityLabel ImageQuality label indicating the quality of the image for calibration
+     *
+     * @return true if the pattern was successfully detected, false otherwise
+     */
+    const bool detectPattern
+    (
+        cv::Mat &image,
+        cv::Mat &debugImage,
+        std::vector<cv::Point2f> &corners,
+        ImageQuality &qualityLabel,
+        const int flags = cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE
+    );
+
   private:
 
     std::function<ImageQuality(cv::Mat &, cv::Mat &, std::vector<cv::Point2f> &, std::vector<cv::Point3f> &)> processImageFunc_;
@@ -81,8 +100,7 @@ class CheckerboardDetector : public PatternDetector
     (
         cv::Mat &image,
         cv::Mat &debugImage,
-        std::vector<cv::Point2f> &corners,
-        std::vector<cv::Point3f> &objectPoints
+        std::vector<cv::Point2f> &corners
     )override;
 };
 } // namespace PiTrac

@@ -37,6 +37,25 @@ class PatternDetector
     ) = 0;
 
     /**
+     * @brief Detect the calibration pattern in the given image and evaluate its quality.
+     *
+     * @param[in] image Input image to process (grayscale)
+     * @param[out] debugImage Image with drawn corners and quality visualization for debugging
+     * @param[out] corners Detected 2D image points of the calibration pattern
+     * @param[out] qualityLabel ImageQuality label indicating the quality of the detected pattern
+     *
+     * @return true if the pattern was successfully detected, false otherwise
+     */
+    virtual const bool detectPattern
+    (
+        cv::Mat &image,
+        cv::Mat &debugImage,
+        std::vector<cv::Point2f> &corners,
+        ImageQuality &qualityLabel,
+        const int flags = cv::CALIB_CB_ADAPTIVE_THRESH | cv::CALIB_CB_NORMALIZE_IMAGE
+    ) = 0;
+
+    /**
      * @brief Set the expected dimensions of the calibration pattern (e.g., number of inner corners for checkerboard)
      * @param rows Number of rows in the pattern
      * @param cols Number of columns in the pattern
@@ -94,8 +113,7 @@ class PatternDetector
     (
         cv::Mat &image,
         cv::Mat &debugImage,
-        std::vector<cv::Point2f> &corners,
-        std::vector<cv::Point3f> &objectPoints
+        std::vector<cv::Point2f> &corners
     ) = 0;
 
     static std::string imageQualityToString(ImageQuality quality)
@@ -115,6 +133,9 @@ class PatternDetector
     std::array<size_t, 2> checkerboardDimensions_;
     std::array<size_t, 2> imageSize_;
     std::shared_ptr<GSLogger> logger_;
+    float fontScale_ = 0.5f;
+    cv::Scalar fontColor_ = cv::Scalar(0, 255, 0); // Default font color (green)
+    int fontThickness_ = 2; // Default font thickness
 };
 } // namespace PiTrac
 

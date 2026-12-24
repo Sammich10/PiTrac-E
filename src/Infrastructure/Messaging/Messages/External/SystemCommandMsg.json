@@ -58,7 +58,9 @@
         "SetGain": 1,
         "SetFOV": 2,
         "SetCameraParams": 3,
-        "ToggleViewfinder": 4
+        "ToggleViewfinder": 4,
+        "EnableRealtimePatternDetection": 5,
+        "DisableRealtimePatternDetection": 6
       }
     }
   },

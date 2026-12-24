@@ -318,6 +318,10 @@ void SystemManager::handleAgentHeartbeat(const std::string &identity, const Hear
                 "PID: [" + std::to_string(heartbeat.getPid()) + "]" +
                 ", Status: [" + taskStatusToString(static_cast<TaskStatus>(heartbeat.getTask_status())) + "]" +
                 ", Mode: [" + SystemStatus::systemModeToString(static_cast<SystemMode_Type>(heartbeat.getSystem_mode())) + "]");
+        registered_agents_[identity].last_seen = std::chrono::system_clock::now();
+        registered_agents_[identity].task_pid = heartbeat.getPid();
+        registered_agents_[identity].task_status = static_cast<TaskStatus>(heartbeat.getTask_status());
+        registered_agents_[identity].current_mode = static_cast<SystemMode_Type>(heartbeat.getSystem_mode());
     }
     else
     {

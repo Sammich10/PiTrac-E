@@ -13,7 +13,8 @@ enum class TaskStatus
     Stopped,
     Timeout,
     Failed,
-    Crashed
+    Crashed,
+    Unknown
 };
 } // namespace PiTrac
 

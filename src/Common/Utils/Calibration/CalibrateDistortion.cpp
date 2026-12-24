@@ -43,8 +43,20 @@ void CalibrateDistortion::setImageSize(const uint32_t width, const uint32_t heig
 ImageQuality CalibrateDistortion::processImage(cv::Mat &images, cv::Mat &debugImages, std::vector<cv::Point2f> &corners, std::vector<cv::Point3f> &objectPoints)
 {
     // Process the images using the appropriate processing function based on the calibration model
-    ImageQuality quality = patternDetector_->processImage(images, debugImages, corners, objectPoints);
-    return quality;
+    if(!convertToGrayscale(images))
+    {
+        return ImageQuality::REJECTED;
+    }
+    return patternDetector_->processImage(images, debugImages, corners, objectPoints);
+}
+
+const bool CalibrateDistortion::detectPattern(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners, ImageQuality &qualityLabel, const int flags)
+{
+    if(!convertToGrayscale(image))
+    {
+        return false;
+    }
+    return patternDetector_->detectPattern(image, debugImage, corners, qualityLabel, flags);
 }
 
 void CalibrateDistortion::reset()
@@ -178,4 +190,24 @@ double CalibrateDistortion::getReprojectionError(std::vector<std::vector<cv::Poi
 
     return std::sqrt(totalError / totalPoints);
 }
+
+const bool CalibrateDistortion::convertToGrayscale(cv::Mat &image)
+{
+    if(image.empty())
+    {
+        logger_->error("Input image is empty, cannot convert to grayscale");
+        return false;
+    }
+    if(image.channels() == 3)
+    {
+        cv::cvtColor(image, image, cv::COLOR_BGR2GRAY);
+    }
+    else if(image.channels() != 1)
+    {
+        logger_->error("Input image has unsupported number of channels (%d), expected 1 or 3", image.channels());
+        return false;
+    }
+    return true;
+}
+
 } // End namespace PiTrac

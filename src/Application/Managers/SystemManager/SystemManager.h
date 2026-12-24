@@ -45,6 +45,7 @@ class SystemManager : public GSManagerBase
         std::string zmq_identity;
         std::chrono::system_clock::time_point last_seen;
         SystemMode_Type current_mode = SystemMode_Type::MAX_MODE;
+        TaskStatus task_status = TaskStatus::Unknown;
 
         RegisteredAgent() = default;
         RegisteredAgent(const std::string &name, uint64_t pid, const std::string &identity)

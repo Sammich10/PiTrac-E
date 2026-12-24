@@ -27,22 +27,57 @@ CheckerboardDetector::CheckerboardDetector(const CalibrationModel model)
 
 const ImageQuality CheckerboardDetector::processImage(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners, std::vector<cv::Point3f> &objectPoints)
 {
-    if(image.empty())
-    {
-        logger_->error("Input image is empty, cannot process");
-        return ImageQuality::REJECTED;
-    }
-    if(image.channels() == 3)
-    {
-        logger_->info("Input image is not grayscale, converting to grayscale for processing");
-        cv::cvtColor(image, image, cv::COLOR_BGR2GRAY);
-    }
-    else if(image.channels() != 1)
-    {
-        logger_->error("Input image has unsupported number of channels (%d), expected 1 or 3", image.channels());
-        return ImageQuality::REJECTED;
-    }
     return processImageFunc_(image, debugImage, corners, objectPoints);
+}
+
+const bool CheckerboardDetector::detectPattern(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners, ImageQuality &qualityLabel, const int flags)
+{
+    // Initialize debug image
+    debugImage = image.clone();
+    // The input image is grayscale, but the debug image should have color for better visualization
+    cv::cvtColor(debugImage, debugImage, cv::COLOR_GRAY2BGR);
+    // Attempt to find chessboard corners using OpenCV's built-in function with adaptive thresholding and normalization
+    bool found = cv::findChessboardCorners(
+        image,
+        cv::Size(checkerboardDimensions_[0], checkerboardDimensions_[1]),
+        corners,
+        flags
+    );
+    // if(!found)
+    // {
+    //     logger_->info("Initial chessboard detection failed for image, trying with gentle blur...");
+    //     // Try with gentle blur to reduce noise
+    //     cv::Mat blurred;
+    //     cv::GaussianBlur(image, blurred, cv::Size(3, 3), 0.5);
+
+    //     found = cv::findChessboardCorners(
+    //         blurred,
+    //         cv::Size(checkerboardDimensions_[0], checkerboardDimensions_[1]),
+    //         corners,
+    //         flags
+    //     );
+    // }
+    if(!found)
+    {
+        // logger_->warning("Chessboard detection failed for image after all attempts");
+        // Add failure indicator
+        cv::putText(debugImage, "NOT FOUND", cv::Point(10, 80), cv::FONT_HERSHEY_SIMPLEX, fontScale_, cv::Scalar(0, 0, 255), 2, cv::LINE_AA);
+        return false;
+    }
+    else
+    {
+        // Add checkerboard info
+        cv::putText(debugImage, "Board: " + std::to_string(checkerboardDimensions_[0]) + "x" + std::to_string(checkerboardDimensions_[1]),
+                    cv::Point(10, 80), cv::FONT_HERSHEY_SIMPLEX, fontScale_, cv::Scalar(0, 255, 0), 2, cv::LINE_AA);
+        // Draw corners on debug image
+        cv::drawChessboardCorners(
+            debugImage,
+            cv::Size(checkerboardDimensions_[0], checkerboardDimensions_[1]),
+            corners,
+            found
+        );
+        return true;
+    }
 }
 
 const ImageQuality CheckerboardDetector::processImageStandard(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners, std::vector<cv::Point3f> &objectPoints)
@@ -105,7 +140,7 @@ const ImageQuality CheckerboardDetector::processImageStandard(cv::Mat &image, cv
 
     // Perform some image quality screening to reject images that are unlikely to yield good calibration results, even if
     // corners were detected. This helps ensure we only use high-quality images for calibration and avoid skewing results
-    ImageQuality qualityLabel = screenImageQuality(image, debugImage, corners, objectPoints);
+    ImageQuality qualityLabel = screenImageQuality(image, debugImage, corners);
 
     // Refine corner locations for sub-pixel accuracy
     cv::cornerSubPix(
@@ -169,7 +204,7 @@ const ImageQuality CheckerboardDetector::processImageFisheye(cv::Mat &image, cv:
 
     // Perform some image quality screening to reject images that are unlikely to yield good calibration results, even if
     // corners were detected. This helps ensure we only use high-quality images for calibration and avoid skewing results
-    ImageQuality qualityLabel = screenImageQuality(image, debugImage, corners, objectPoints);
+    ImageQuality qualityLabel = screenImageQuality(image, debugImage, corners);
 
     // Refine corner locations for sub-pixel accuracy
     cv::cornerSubPix(
@@ -190,7 +225,7 @@ const ImageQuality CheckerboardDetector::processImageFisheye(cv::Mat &image, cv:
     return qualityLabel;
 }
 
-const ImageQuality CheckerboardDetector::screenImageQuality(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners, std::vector<cv::Point3f> &objectPoints)
+const ImageQuality CheckerboardDetector::screenImageQuality(cv::Mat &image, cv::Mat &debugImage, std::vector<cv::Point2f> &corners)
 {
     // Quality screen 1: Coverage - Ensure corners are well-distributed across the image
     cv::Rect bbox = cv::boundingRect(corners);
@@ -247,11 +282,24 @@ const ImageQuality CheckerboardDetector::screenImageQuality(cv::Mat &image, cv::
     // If any quality screen failed, reject the image and log all reasons
     if(!accept)
     {
-        logger_->warning("Image rejected: " + std::to_string(rejectReasons.size()) + " quality issues:");
+        // logger_->warning("Image rejected: " + std::to_string(rejectReasons.size()) + " quality issues:");
+        uint32_t y = 40;
+        uint32_t y_step = 32;
         for(const auto &reason : rejectReasons)
         {
-            logger_->warning("  - " + reason);
-            cv::putText(debugImage, reason, cv::Point(10, 30 + 30 * rejectReasons.size()), cv::FONT_HERSHEY_SIMPLEX, 0.8, cv::Scalar(0, 165, 255), 2);
+            // logger_->warning("  - " + reason);
+            // Display the rejection reason on the debug image
+            cv::putText(
+                debugImage, 
+                reason, 
+                cv::Point(10, y), 
+                cv::FONT_HERSHEY_SIMPLEX, 
+                fontScale_, 
+                fontColor_, 
+                fontThickness_, 
+                cv::LINE_AA
+            );
+            y += y_step;
         }
         return ImageQuality::REJECTED;
     }
@@ -292,9 +340,7 @@ const ImageQuality CheckerboardDetector::screenImageQuality(cv::Mat &image, cv::
 
     // Draw text on top of background
     cv::putText(debugImage, qualityText, textOrg, cv::FONT_HERSHEY_SIMPLEX, 1.0, qualityColor, 2);
-    // Add checkerboard info
-    cv::putText(debugImage, "Board: " + std::to_string(checkerboardDimensions_[0]) + "x" + std::to_string(checkerboardDimensions_[1]),
-                cv::Point(10, 100), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(255, 255, 255), 1);
+    
     return qualityLabel;
 }
 } // namespace PiTrac
